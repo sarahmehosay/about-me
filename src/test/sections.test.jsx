@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import About from '../components/About'
 import Contact from '../components/Contact'
 import Education from '../components/Education'
 import Experience from '../components/Experience'
@@ -36,44 +35,82 @@ describe('Section', () => {
   })
 })
 
-describe('Skills', () => {
+describe('Skills board', () => {
   const featured = [['Vue', 'Vue.js'], ['Py', 'Python']]
   const skills = [
     { group: 'Frontend', items: ['Vue.js', 'CSS'] },
-    { group: 'Backend', items: ['Python'] },
+    { group: 'Backend', items: ['Python', 'Object-Oriented Programming (OOP)'] },
   ]
-  const allSkills = (c) => c.querySelector('#all-skills')
+  const tile = (name) => screen.getByRole('button', { name: new RegExp(name) })
+  // jsdom has no layout: give the board and the tile a size, so there is room to move.
+  const room = (container, el, { left = 100, top = 100 } = {}) => {
+    container.querySelector('.board').getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 600, width: 1000, height: 600 })
+    el.getBoundingClientRect = () => {
+      const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(el.parentElement.style.transform)
+      const dx = m ? Number(m[1]) : 0, dy = m ? Number(m[2]) : 0
+      return { left: left + dx, top: top + dy, right: left + 100 + dx, bottom: top + 40 + dy, width: 100, height: 40 }
+    }
+  }
+  const pointer = (type, el, x, y) => {
+    const e = new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true })
+    Object.defineProperty(e, 'pointerId', { value: 1 })
+    fireEvent(el, e)
+  }
 
-  it('shows the featured skill tiles with their short marks', () => {
+  it('shows every group and every skill as a tile on one board, with marks', () => {
     const { container } = render(<Skills featured={featured} skills={skills} />)
-    const tiles = within(container.querySelector('.skill-tiles'))
-    expect(tiles.getByText('Vue.js')).toBeInTheDocument()
-    expect(tiles.getByText('Vue')).toBeInTheDocument() // the short mark
-    expect(tiles.getByText('Python')).toBeInTheDocument()
-    expect(tiles.getByText('Py')).toBeInTheDocument()
+    const board = within(container.querySelector('.board'))
+    expect(board.getByRole('heading', { name: 'Frontend' })).toBeInTheDocument()
+    expect(board.getByRole('heading', { name: 'Backend' })).toBeInTheDocument()
+    expect(board.getAllByRole('button')).toHaveLength(4)
+    expect(tile('Vue.js')).toHaveTextContent('Vue')           // featured: its own mark
+    expect(tile('CSS')).toHaveTextContent('CS')               // otherwise the first letters
+    expect(tile('Object-Oriented')).toHaveTextContent('OO')   // or the initials of two words
   })
 
-  it('keeps the full list hidden until "All skills" is clicked', () => {
+  it('drags a tile with the pointer and keeps it inside the board', () => {
     const { container } = render(<Skills featured={featured} skills={skills} />)
-    const button = screen.getByRole('button', { name: /All skills/ })
-    expect(button).toHaveAttribute('aria-expanded', 'false')
-    expect(button).toHaveAttribute('aria-controls', 'all-skills')
-    expect(allSkills(container)).toHaveAttribute('hidden')
+    const t = tile('Python')
+    room(container, t)
+    pointer('pointerdown', t, 150, 120)
+    pointer('pointermove', t, 250, 220)
+    expect(t.parentElement.style.transform).toBe('translate(100px, 100px)')
+    pointer('pointermove', t, 5000, 5000)   // far outside: stops at the board edge (1000 - 200 = 800, 600 - 140 = 460)
+    expect(t.parentElement.style.transform).toBe('translate(800px, 460px)')
+    pointer('pointerup', t, 5000, 5000)
+    pointer('pointermove', t, 0, 0)         // no longer dragging
+    expect(t.parentElement.style.transform).toBe('translate(800px, 460px)')
   })
 
-  it('shows every group when opened, and hides them again when closed', () => {
+  it('moves a focused tile with the arrow keys', () => {
     const { container } = render(<Skills featured={featured} skills={skills} />)
-    fireEvent.click(screen.getByRole('button', { name: /All skills/ }))
-    expect(allSkills(container)).not.toHaveAttribute('hidden')
-    const open = screen.getByRole('button', { name: /Hide list/ })
-    expect(open).toHaveAttribute('aria-expanded', 'true')
-    expect(within(allSkills(container)).getByRole('heading', { name: 'Frontend' })).toBeInTheDocument()
-    expect(within(allSkills(container)).getByRole('heading', { name: 'Backend' })).toBeInTheDocument()
-    expect(within(allSkills(container)).getByText('CSS')).toBeInTheDocument()
+    const t = tile('CSS')
+    room(container, t)
+    fireEvent.keyDown(t, { key: 'ArrowRight' })
+    fireEvent.keyDown(t, { key: 'ArrowDown', shiftKey: true })
+    expect(t.parentElement.style.transform).toBe('translate(12px, 48px)')
+  })
 
-    fireEvent.click(open)
-    expect(allSkills(container)).toHaveAttribute('hidden')
-    expect(screen.getByRole('button', { name: /All skills/ })).toHaveAttribute('aria-expanded', 'false')
+  it('puts the tile you moved last on top', () => {
+    const { container } = render(<Skills featured={featured} skills={skills} />)
+    const a = tile('Python'), b = tile('CSS')
+    room(container, a); room(container, b)
+    fireEvent.keyDown(a, { key: 'ArrowRight' })
+    fireEvent.keyDown(b, { key: 'ArrowRight' })
+    expect(Number(b.parentElement.style.zIndex)).toBeGreaterThan(Number(a.parentElement.style.zIndex))
+  })
+
+  it('resets every tile to its first place', () => {
+    const { container } = render(<Skills featured={featured} skills={skills} />)
+    const reset = screen.getByRole('button', { name: 'Reset positions' })
+    expect(reset).toBeDisabled()
+    const t = tile('CSS')
+    room(container, t)
+    fireEvent.keyDown(t, { key: 'ArrowRight' })
+    expect(reset).toBeEnabled()
+    fireEvent.click(reset)
+    expect(t.parentElement.style.transform).toBe('')
+    expect(reset).toBeDisabled()
   })
 })
 
@@ -106,17 +143,6 @@ describe('Process ("How I work")', () => {
     expect(items[0]).toHaveTextContent(/01\s*Understand\s*Ask questions\./)
     expect(items[1]).toHaveTextContent(/02\s*Design/)
     expect(items[2]).toHaveTextContent(/03\s*Build/)
-  })
-})
-
-describe('About', () => {
-  it('shows the summary, the traits and the drawing', () => {
-    render(<About summary="I build things." traits={[{ icon: 'globe', label: 'GIS' }, { icon: 'bug', label: 'Bug hunter' }]} />)
-    expect(screen.getByRole('heading', { name: 'About me' })).toBeInTheDocument()
-    expect(screen.getByText('I build things.')).toBeInTheDocument()
-    expect(screen.getByText('GIS')).toBeInTheDocument()
-    expect(screen.getByText('Bug hunter')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: /illustration/i })).toBeInTheDocument()
   })
 })
 
@@ -167,20 +193,40 @@ describe('Experience', () => {
     expect(items[0]).toHaveTextContent('Builds viewers.')
   })
 
-  it('keeps the bullet points inside a collapsed "Highlights" section, with bold text', () => {
+  const open = (index = 0) => fireEvent.click(screen.getAllByRole('button', { name: /View highlights/ })[index])
+
+  it('keeps the bullet points out of the page until "View highlights" is clicked', () => {
     const { container } = render(<Experience experience={jobs} publications={publications} />)
-    const first = container.querySelector('details')
-    expect(first).not.toHaveAttribute('open')
-    expect(within(first).getByText('Highlights')).toBeInTheDocument()
-    expect(within(first).getByText('100+ features').tagName).toBe('STRONG')
-    expect(within(first).getByText('CesiumJS')).toBeInTheDocument()
+    expect(container.querySelector('dialog')).toBeNull()
+    expect(screen.queryByText('CesiumJS')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /View highlights/ })).toHaveLength(3)
   })
 
-  it('shows the publication box inside Highlights for a job that names a known paper', () => {
+  it('opens a pop-up with the job, its bullet points (with bold text) and tags', () => {
     const { container } = render(<Experience experience={jobs} publications={publications} />)
-    const box = container.querySelector('.xp-pub')
+    open(0)
+    const dialog = container.querySelector('dialog')
+    expect(dialog).toBeInTheDocument()
+    expect(within(dialog).getByRole('heading', { name: 'GIS Engineer' })).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('Locus Blue · Nov 2022 – Present')
+    expect(within(dialog).getByText('100+ features').tagName).toBe('STRONG')
+    expect(within(dialog).getByText('CesiumJS')).toBeInTheDocument()
+  })
+
+  it('closes with the Close button, and can open another job afterwards', () => {
+    const { container } = render(<Experience experience={jobs} publications={publications} />)
+    open(0)
+    fireEvent.click(within(container.querySelector('dialog')).getByRole('button', { name: 'Close' }))
+    expect(container.querySelector('dialog')).toBeNull()
+    open(1)
+    expect(within(container.querySelector('dialog')).getByRole('heading', { level: 2 })).toHaveTextContent(jobs[1].role)
+  })
+
+  it('shows the publication box in the pop-up for a job that names a known paper', () => {
+    const { container } = render(<Experience experience={jobs} publications={publications} />)
+    open(0)
+    const box = container.querySelector('dialog .xp-pub')
     expect(box).toBeInTheDocument()
-    expect(box.closest('details')).toBeInTheDocument()
     expect(box).toHaveTextContent('Publication · 2025')
     expect(box).toHaveTextContent('Paper One')
     expect(box).toHaveTextContent('Yaginuma, H. et al.')
@@ -189,7 +235,9 @@ describe('Experience', () => {
 
   it('shows no publication box for jobs without a paper, or whose paper cannot be found', () => {
     const { container } = render(<Experience experience={jobs} publications={publications} />)
-    expect(container.querySelectorAll('.xp-pub')).toHaveLength(1)
+    expect(container.querySelector('.xp-pub')).toBeNull()   // nothing on the page until a pop-up is open
+    open(1)
+    expect(container.querySelector('.xp-pub')).toBeNull()
   })
 
   it('works when no publications list is given at all', () => {

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import Icon from './Icons'
-import { HeroIllustration } from './Illustrations'
+import { HeroAvatar } from './Illustrations'
+import BugCatcher from './BugCatcher'
 import PublicationsDialog from './PublicationsDialog'
 
-export default function Hero({ profile, highlights, hasProjects, publications }) {
+export default function Hero({ profile, highlights, publications, best = 0, onGameEnd, dashboard, traits }) {
   const [pubsOpen, setPubsOpen] = useState(false)
+  const [gameOpen, setGameOpen] = useState(false)
   const [first, ...rest] = profile.name.split(' ')
   return (
     <section id="home" className="hero" aria-labelledby="home-title">
@@ -14,16 +16,29 @@ export default function Hero({ profile, highlights, hasProjects, publications })
           {first} <span className="grad-text">{rest.join(' ')}</span>
         </h1>
         <p className="role">{profile.title}</p>
-        <p className="tagline">{profile.tagline}</p>
+        <p className="about-text">{profile.summary}</p>
+        {traits?.length > 0 && (
+          <ul className="traits" aria-label="About me">
+            {traits.map((t) => (
+              <li key={t.label}>
+                <span className="icon-badge"><Icon name={t.icon} size={18} /></span>
+                {t.label}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="cta">
-          <a className="btn primary" href={hasProjects ? '#projects' : '#experience'}>
-            {hasProjects ? 'View my work' : 'See my experience'} <Icon name="arrowRight" size={18} />
+          <a className="btn" href="#experience">
+            <span><span className="x">See my</span> <span className="tail">experience</span></span> <Icon name="arrowRight" size={18} />
           </a>
           <a className="btn" href="#contact">Get in touch</a>
+          <button type="button" className="btn game-btn" onClick={() => setGameOpen(true)} aria-haspopup="dialog">
+            <Icon name="bug" size={18} /> <span>Play <span className="x">Bug Catcher</span></span>
+          </button>
         </div>
       </div>
       <div className="hero-art">
-        <HeroIllustration />
+        <HeroAvatar />
       </div>
       <dl className="stats">
         {highlights.map((h) => (
@@ -40,7 +55,9 @@ export default function Hero({ profile, highlights, hasProjects, publications })
           </div>
         ))}
       </dl>
+      {gameOpen && <BugCatcher open onClose={() => setGameOpen(false)} best={best} onFinish={onGameEnd} />}
       {publications && <PublicationsDialog publications={publications} open={pubsOpen} onClose={() => setPubsOpen(false)} />}
+      {dashboard}
     </section>
   )
 }

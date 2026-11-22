@@ -3,16 +3,17 @@ import { afterEach, describe, expect, it } from 'vitest'
 import Nav from '../components/Nav'
 import { fakeSections, mouseMove, setSystemDark } from './utils'
 
-// Where each section starts, in px from the top of the window (the window is 768 px tall, so the
-// "middle of the screen" line is at 45% = about 346 px). Tools starts at 500 px: below that line
-// but above 90% of the height, so a wrong line position would highlight Tools instead of Skills.
-const TOPS = { home: -900, about: -200, skills: 300, tools: 500, projects: 1300, experience: 1800, process: 2300, education: 2800, contact: 3300 }
+// Where each section starts on the page, in px from the top of the page, and how tall it is (default 400).
+// The home section is tall and holds the dashboard, as on the real page. The window is 768 px tall and the
+// menu bar covers its top 64 px; `at(scroll)` gives the positions in the window after scrolling that far.
+const PAGE = { home: [0, 1000], dashboard: [600, 400], experience: [1000, 800], skills: 1800, tools: 2200, projects: 2600, education: 3000, contact: 3400 }
+const at = (scroll) => Object.fromEntries(Object.entries(PAGE).map(([id, v]) => [id, Array.isArray(v) ? [v[0] - scroll, v[1]] : v - scroll]))
 
 let restore = () => {}
 afterEach(() => restore())
 
 function setup(props = {}, layout = {}) {
-  restore = fakeSections(TOPS, layout)
+  restore = fakeSections(at(0), layout)
   const utils = render(<Nav name="Sarah Meh Osay" page="home" docsHref="#/docs" {...props} />)
   // Give the header a height, so "mouse over the menu bar" can be told apart from "over the page".
   utils.container.querySelector('.nav').getBoundingClientRect = () => ({ top: 0, bottom: 64, height: 64, left: 0, right: 0, width: 0, x: 0, y: 0 })
@@ -32,7 +33,7 @@ describe('Nav: links', () => {
   it('has a link for each section, in page order, plus Docs and "Let\'s talk"', () => {
     setup()
     const labels = within(menu()).getAllByRole('link').map((a) => a.textContent)
-    expect(labels).toEqual(['Home', 'About', 'Skills', 'Tools', 'Work', 'Experience', 'Education', 'Docs'])
+    expect(labels).toEqual(['Home', 'Dashboard', 'Experience', 'Skills', 'Tools', 'Work', 'Education', 'Docs'])
     expect(link('Work')).toHaveAttribute('href', '#projects')
     expect(link('Docs')).toHaveAttribute('href', '#/docs')
     expect(link("Let's talk")).toHaveAttribute('href', '#contact')
@@ -53,71 +54,39 @@ describe('Nav: links', () => {
   })
 })
 
+// Scroll the (fake) page to `scroll` px and fire a scroll event.
+function scrollTo(scroll, layout) {
+  restore()
+  restore = fakeSections(at(scroll), layout)
+  act(() => { window.dispatchEvent(new Event('scroll')) })
+}
+
 describe('Nav: which link is highlighted', () => {
-  it('uses the section at 45% of the screen height when there is no mouse', () => {
+  it('starts on Home at the top of the page', () => {
     setup()
-    // Sections starting above the 346 px line: home, about and skills. The last one wins.
-    // (Tools starts at 500 px, below the line, so it must not be chosen.)
-    expect(link('Skills')).toHaveClass('active')
-    expect(link('Tools')).not.toHaveClass('active')
-    expect(link('Home')).not.toHaveClass('active')
+    expect(link('Home')).toHaveClass('active')
   })
 
-  it('updates when the page scrolls', async () => {
+  it('updates every time the page scrolls to a new section, in both directions', async () => {
     setup()
-    restore()
-    restore = fakeSections({ ...TOPS, skills: -400, tools: -100, projects: 300, experience: 900 })
-    act(() => { window.dispatchEvent(new Event('scroll')) })
-    await waitFor(() => expect(link('Work')).toHaveClass('active'))
+    const stops = [[500, 'Dashboard'], [1000, 'Experience'], [1700, 'Skills'], [2100, 'Tools'], [2500, 'Work'], [2900, 'Education'], [2500, 'Work'], [1700, 'Skills'], [0, 'Home']]
+    for (const [scroll, name] of stops) {
+      scrollTo(scroll)
+      await waitFor(() => expect(link(name)).toHaveClass('active'))
+      expect(within(menu()).getAllByRole('link').filter((a) => a.classList.contains('active'))).toHaveLength(1)
+    }
   })
 
-  it('follows the mouse: the section under the pointer wins over the middle of the screen', async () => {
+  it('picks the section that fills most of the screen, so a tall section is not skipped', async () => {
     setup()
-    act(() => mouseMove(900))
-    await waitFor(() => expect(link('Tools')).toHaveClass('active'))
-    expect(link('Skills')).not.toHaveClass('active')
-  })
-
-  it('ignores touch pointers (only a real mouse counts)', async () => {
-    setup()
-    act(() => mouseMove(900, 'touch'))
-    await new Promise((r) => setTimeout(r, 50))
-    expect(link('Skills')).toHaveClass('active')
-  })
-
-  it('falls back to the middle of the screen when the mouse is over the menu bar', async () => {
-    setup()
-    act(() => mouseMove(900))
-    await waitFor(() => expect(link('Tools')).toHaveClass('active'))
-    act(() => mouseMove(30)) // 30 px is inside the 64 px menu bar
+    scrollTo(1500) // Skills starts at 300 px, Tools is below the fold: Skills fills the most
     await waitFor(() => expect(link('Skills')).toHaveClass('active'))
-  })
-
-  it('goes back to the middle-of-screen rule when the mouse leaves the window', async () => {
-    setup()
-    act(() => mouseMove(900))
-    await waitFor(() => expect(link('Tools')).toHaveClass('active'))
-    act(() => { document.documentElement.dispatchEvent(new Event('mouseleave')) })
-    await waitFor(() => expect(link('Skills')).toHaveClass('active'))
-  })
-
-  it('highlights "How I work" as part of Experience (it has no link of its own)', async () => {
-    setup()
-    act(() => mouseMove(2500)) // inside the Process section
-    await waitFor(() => expect(link('Experience')).toHaveClass('active'))
   })
 
   it('highlights "Let\'s talk" when the page is scrolled to the very bottom', () => {
     setup({}, { scrollHeight: 5000, scrollY: 4300 }) // 768 + 4300 >= 5000 - 2
     expect(link("Let's talk")).toHaveClass('active')
     expect(within(menu()).getAllByRole('link').some((a) => a.classList.contains('active'))).toBe(false)
-  })
-
-  it('at the bottom, pointing at a section still wins over "Let\'s talk"', async () => {
-    setup({}, { scrollHeight: 5000, scrollY: 4300 })
-    act(() => mouseMove(450)) // inside Skills (300 px to 500 px)
-    await waitFor(() => expect(link('Skills')).toHaveClass('active'))
-    expect(link("Let's talk")).not.toHaveClass('active')
   })
 
   it('stops listening when the menu is removed', () => {
@@ -130,20 +99,80 @@ describe('Nav: which link is highlighted', () => {
   })
 })
 
+describe('Nav: pointing at a section', () => {
+  it('highlights the section under the mouse pointer', async () => {
+    setup()
+    scrollTo(1700) // Skills fills the screen; Tools starts at 500 px
+    await waitFor(() => expect(link('Skills')).toHaveClass('active'))
+    act(() => mouseMove(600)) // over Tools
+    await waitFor(() => expect(link('Tools')).toHaveClass('active'))
+    expect(link('Skills')).not.toHaveClass('active')
+  })
+
+  it('goes back to following the scroll as soon as the page scrolls', async () => {
+    setup()
+    scrollTo(1700)
+    act(() => mouseMove(600))
+    await waitFor(() => expect(link('Tools')).toHaveClass('active'))
+    scrollTo(1750)
+    await waitFor(() => expect(link('Skills')).toHaveClass('active'))
+  })
+
+  it('ignores the mouse position the browser repeats after a scroll (only a real move counts)', async () => {
+    setup()
+    scrollTo(1700)
+    act(() => mouseMove(600))
+    await waitFor(() => expect(link('Tools')).toHaveClass('active'))
+    scrollTo(1750)
+    await waitFor(() => expect(link('Skills')).toHaveClass('active'))
+    act(() => mouseMove(600)) // same spot: not a move
+    await new Promise((r) => setTimeout(r, 50))
+    expect(link('Skills')).toHaveClass('active')
+    act(() => mouseMove(610)) // a real move
+    await waitFor(() => expect(link('Tools')).toHaveClass('active'))
+  })
+
+  it('ignores touch pointers (only a real mouse counts)', async () => {
+    setup()
+    scrollTo(1700)
+    act(() => mouseMove(600, 'touch'))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(link('Skills')).toHaveClass('active')
+  })
+
+  it('falls back to the most visible section when the mouse is over the menu bar', async () => {
+    setup()
+    scrollTo(1700)
+    act(() => mouseMove(600))
+    await waitFor(() => expect(link('Tools')).toHaveClass('active'))
+    act(() => mouseMove(30)) // 30 px is inside the 64 px menu bar
+    await waitFor(() => expect(link('Skills')).toHaveClass('active'))
+  })
+
+  it('goes back to the most visible section when the mouse leaves the window', async () => {
+    setup()
+    scrollTo(1700)
+    act(() => mouseMove(600))
+    await waitFor(() => expect(link('Tools')).toHaveClass('active'))
+    act(() => { document.documentElement.dispatchEvent(new Event('mouseleave')) })
+    await waitFor(() => expect(link('Skills')).toHaveClass('active'))
+  })
+})
+
 describe('Nav: sideways menu on small screens', () => {
   it('scrolls the menu to keep the highlighted link in view when the menu is wider than the screen', async () => {
     setup()
     const nav = menu()
     Object.defineProperty(nav, 'scrollWidth', { configurable: true, value: 900 })
     Object.defineProperty(nav, 'clientWidth', { configurable: true, value: 300 })
-    act(() => mouseMove(900)) // highlight changes from Skills to Tools
+    scrollTo(2100) // highlight changes from Home to Tools
     await waitFor(() => expect(Element.prototype.scrollTo).toHaveBeenCalled())
     expect(Element.prototype.scrollTo.mock.calls.at(-1)[0]).toMatchObject({ behavior: 'smooth' })
   })
 
   it('does not scroll the menu when everything fits', async () => {
     setup()
-    act(() => mouseMove(900))
+    scrollTo(2100)
     await waitFor(() => expect(link('Tools')).toHaveClass('active'))
     expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
   })

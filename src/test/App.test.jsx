@@ -27,16 +27,27 @@ describe('App: home page', () => {
     mockFetch({ '*': true })
     const { container } = render(<App />)
     await screen.findByRole('region', { name: 'Selected work' })
-    expect(sectionIds(container)).toEqual(['home', 'about', 'skills', 'tools', 'projects', 'experience', 'process', 'education'])
+    expect(sectionIds(container)).toEqual(['home', 'experience', 'skills', 'tools', 'projects', 'education'])
     const main = container.querySelector('main')
     expect(main.nextElementSibling).toHaveAttribute('id', 'contact')
+  })
+
+  it('shows "How I work" inside the Experience section, after the jobs', async () => {
+    mockFetch({ '*': true })
+    const { container } = render(<App />)
+    await screen.findByRole('region', { name: 'Selected work' })
+    const experienceSection = container.querySelector('#experience')
+    const heading = within(experienceSection).getByRole('heading', { name: 'How I work' })
+    expect(heading).toBeInTheDocument()
+    expect(container.querySelector('#process')).toBeNull() // no section of its own
+    expect(experienceSection.querySelector('.xp').compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('has one menu link for every section that has one', async () => {
     mockFetch({ '*': true })
     render(<App />)
     await screen.findByRole('region', { name: 'Selected work' })
-    for (const name of ['Home', 'About', 'Skills', 'Tools', 'Work', 'Experience', 'Education', 'Docs']) {
+    for (const name of ['Home', 'Dashboard', 'Skills', 'Tools', 'Work', 'Experience', 'Education', 'Docs']) {
       expect(menuLink(name), name).toBeInTheDocument()
     }
   })
@@ -57,12 +68,18 @@ describe('App: home page', () => {
     await screen.findByRole('region', { name: 'Selected work' })
   })
 
-  it('shows a publication box in every job that names a paper', async () => {
+  it('shows a publication box in the pop-up of every job that names a paper', async () => {
     mockFetch({ '*': true })
     const { container } = render(<App />)
-    const expected = experience.filter((j) => publications.some((p) => p.title === j.publication)).length
-    expect(expected).toBeGreaterThan(0)
-    expect(container.querySelectorAll('.xp-pub')).toHaveLength(expected)
+    const withPaper = experience.filter((j) => publications.some((p) => p.title === j.publication))
+    expect(withPaper.length).toBeGreaterThan(0)
+    expect(container.querySelectorAll('.xp-pub')).toHaveLength(0) // closed: nothing on the page
+    const buttons = screen.getAllByRole('button', { name: /View highlights/ })
+    for (const job of withPaper) {
+      fireEvent.click(buttons[experience.indexOf(job)])
+      expect(container.querySelector('dialog .xp-pub')).toBeInTheDocument()
+      fireEvent.click(within(container.querySelector('dialog[aria-labelledby="xp-dialog-title"]')).getByRole('button', { name: 'Close' }))
+    }
     await screen.findByRole('region', { name: 'Selected work' })
   })
 
@@ -99,25 +116,23 @@ describe('App: live demos', () => {
     await screen.findByRole('region', { name: 'Selected work' })
   })
 
-  it('shows every demo, the Work link and a "View my work" button when all demos are up', async () => {
+  it('shows every demo and the Work link when all demos are up', async () => {
     mockFetch({ '*': true })
     const { container } = render(<App />)
     const region = await screen.findByRole('region', { name: 'Selected work' })
     expect(within(region).getAllByRole('button', { name: /Try it here/ })).toHaveLength(projects.length)
     expect(container.querySelectorAll('#projects article')).toHaveLength(projects.length)
     expect(menuLink('Work')).toHaveAttribute('href', '#projects')
-    expect(screen.getByRole('link', { name: /View my work/ })).toHaveAttribute('href', '#projects')
   })
 
-  it('hides the whole Projects section, the Work link and the "View my work" button when no demo answers', async () => {
+  it('hides the whole Projects section and the Work link when no demo answers', async () => {
     const fetchMock = mockFetch({ '*': 'error' })
     const { container } = render(<App />)
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(projects.length))
     await act(async () => { await Promise.resolve() })
     expect(container.querySelector('#projects')).toBeNull()
     expect(menuLink('Work')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /View my work/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /See my experience/ })).toHaveAttribute('href', '#experience')
+    expect(screen.getByRole('link', { name: /See my experience/ })).toHaveAttribute('href', '#experience') // still there
     expect(sectionIds(container)).not.toContain('projects')
   })
 
@@ -146,7 +161,7 @@ describe('App: docs page', () => {
     const { container } = render(<App />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('How this page is built')
     expect(document.title).toBe(`Built with · ${profile.name}`)
-    expect(container.querySelector('#about')).toBeNull() // no home sections
+    expect(container.querySelector('#skills')).toBeNull() // no home sections
     expect(container.querySelector('#contact')).toBeInTheDocument() // the contact band is still there
     expect(menuLink('Docs')).toHaveAttribute('aria-current', 'page')
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
@@ -165,15 +180,15 @@ describe('App: docs page', () => {
     mockFetch({ '*': true })
     const { container } = render(<App />)
     await screen.findByRole('region', { name: 'Selected work' })
-    expect(container.querySelector('#about')).toBeInTheDocument()
+    expect(container.querySelector('#skills')).toBeInTheDocument()
 
     await goTo('#/docs')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('How this page is built')
-    expect(container.querySelector('#about')).toBeNull()
+    expect(container.querySelector('#skills')).toBeNull()
     expect(document.title).toBe(`Built with · ${profile.name}`)
 
     await goTo('')
-    expect(container.querySelector('#about')).toBeInTheDocument()
+    expect(container.querySelector('#skills')).toBeInTheDocument()
     expect(document.title).toBe(`${profile.name} · Full-Stack & GIS Developer`)
   })
 

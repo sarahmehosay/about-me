@@ -2,7 +2,7 @@
 
 Personal "About me" page for **Sarah Meh Osay** — Full-Stack & GIS Developer. A single-page site built with React 19 and Vite 8.
 
-Sections: About (summary + highlights), Technical skills, Tools I use (grouped by workflow), Professional experience, Projects (live demos, shown only when their site is up), Education & training, Built with (languages + frameworks), Contact. A separate **Docs** page (`#/docs`, linked in the menu and footer) explains the languages, frameworks and tools used to build the site. It follows the system light/dark setting and works down to phone width.
+Sections: About (summary + highlights), Technical skills, Tools I use (grouped by workflow), Professional experience, Projects (live demos, shown only when their site is up), Education & training, Built with (languages + frameworks), Contact. Visits are counted with Google Analytics 4 (the snippet in `index.html`; change the Measurement ID there and in the `gtag("config", …)` call). A separate **Docs** page (`#/docs`, linked in the menu and footer) explains the languages, frameworks and tools used to build the site. It follows the system light/dark setting and works down to phone width.
 
 ## Edit the content
 

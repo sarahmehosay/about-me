@@ -13,8 +13,8 @@ const unique = (list) => new Set(list).size === list.length
 const iconDraws = (name) => render(<Icon name={name} />).container.querySelector('svg').childElementCount > 0
 
 describe('profile', () => {
-  it('has a name, title, tagline and summary', () => {
-    for (const key of ['name', 'title', 'tagline', 'summary']) expect(profile[key], key).toMatch(/\S/)
+  it('has a name, title and summary', () => {
+    for (const key of ['name', 'title', 'summary']) expect(profile[key], key).toMatch(/\S/)
   })
 
   it('has valid contact details (hidden ones are null, never empty)', () => {
@@ -41,6 +41,11 @@ describe('highlights', () => {
 })
 
 describe('skills and tools', () => {
+  it('a skill area shown in the dashboard chart has a positive number of years (areas without years are left out)', () => {
+    for (const g of skills) if (g.years !== undefined) expect(g.years, g.group).toBeGreaterThan(0)
+    expect(skills.filter((g) => g.years).length).toBeGreaterThan(0)
+  })
+
   it('featured skills are [short mark, name] pairs with unique names', () => {
     for (const [mark, name] of featuredSkills) {
       expect(mark).toMatch(/\S/)

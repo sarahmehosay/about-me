@@ -1,76 +1,112 @@
 import { useEffect, useRef, useState } from 'react'
 import useTheme from '../hooks/useTheme'
 import Icon from './Icons'
+import { RESUME_HREF } from '../data/profile'
 
 // Menu links.
 const LINKS = [
   ['home', 'Home'],
-  ['about', 'About'],
+  ['dashboard', 'Dashboard'],
+  ['experience', 'Experience'],
   ['skills', 'Skills'],
   ['tools', 'Tools'],
   ['projects', 'Work'],
-  ['experience', 'Experience'],
   ['education', 'Education'],
 ]
 // Every section in page order, with the menu item it highlights.
 const SECTIONS = [
   ['home', 'home'],
-  ['about', 'about'],
+  ['dashboard', 'dashboard'],
+  ['experience', 'experience'],
   ['skills', 'skills'],
   ['tools', 'tools'],
   ['projects', 'projects'],
-  ['experience', 'experience'],
-  ['process', 'experience'],
   ['education', 'education'],
   ['contact', 'contact'],
 ]
 
-export default function Nav({ name, page, docsHref, hide = [] }) {
+// Sections that sit inside another one (the dashboard is part of the home section).
+const NESTED = { dashboard: 'home' }
+
+export default function Nav({ name, page, docsHref, hide = [], onActiveChange }) {
   const [active, setActive] = useState('home')
   const navRef = useRef(null)
   const [theme, toggleTheme] = useTheme()
 
-  // On the profile page, highlight the section being looked at:
-  // - with a mouse over the page, the section under the cursor (so when two sections
-  //   are on screen, the one you point at wins);
-  // - otherwise (touch screens, cursor on the menu bar or outside the window), the section
-  //   at the middle of the screen, or the last section once the page is scrolled to the bottom.
+  // On the profile page, highlight the section being looked at. Whichever happened last decides:
+  // - the mouse moved over the page: the section under the pointer;
+  // - the page scrolled (or touch, or the pointer left the window): the section filling most of the screen,
+  //   or "Let's talk" once the page is scrolled to the bottom.
   useEffect(() => {
     if (page !== 'home') return
-    const cursor = { y: null } // last mouse position (viewport y), null when not over the page
     const raf = { id: 0 } // pending animation frame, so updates run at most once per frame
+    const pointer = { x: null, y: null, active: false } // last real mouse position; active = it moved after the last scroll
+
+    // Which menu item owns the most visible pixels. A section inside another (the dashboard in the home
+    // section) is taken out of the one around it.
+    const mostVisible = (headerBottom) => {
+      const lo = headerBottom, hi = window.innerHeight
+      const range = {}   // visible part of each section: [from, to] in window pixels
+      const visible = {}
+      for (const [id, nav] of SECTIONS) {
+        const el = document.getElementById(id)
+        if (!el) continue
+        const r = el.getBoundingClientRect()
+        range[id] = [Math.max(r.top, lo), Math.min(r.bottom, hi)]
+        visible[nav] = (visible[nav] ?? 0) + Math.max(0, range[id][1] - range[id][0])
+      }
+      for (const [inner, outer] of Object.entries(NESTED)) {
+        if (!range[inner] || !range[outer]) continue
+        const overlap = Math.min(range[inner][1], range[outer][1]) - Math.max(range[inner][0], range[outer][0])
+        if (overlap > 0) visible[SECTIONS.find(([id]) => id === outer)[1]] -= overlap
+      }
+      let best = null
+      for (const [, nav] of SECTIONS) if (visible[nav] > (visible[best] ?? 0)) best = nav
+      return best
+    }
 
     const update = () => {
       raf.id = 0
       const headerBottom = navRef.current?.closest('.nav')?.getBoundingClientRect().bottom ?? 0
-      const useCursor = cursor.y !== null && cursor.y > headerBottom
-      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
-      if (!useCursor && atBottom) return setActive('contact')
-      const y = useCursor ? cursor.y : window.innerHeight * 0.45
-      // The last section whose top is above the line; covers gaps between sections and the footer.
-      let found = SECTIONS[0][1]
-      for (const [id, nav] of SECTIONS) {
-        const el = document.getElementById(id)
-        if (el && el.getBoundingClientRect().top <= y) found = nav
+      const underPointer = pointer.active && pointer.y > headerBottom
+      if (underPointer) {
+        // The last section whose top is above the pointer
+        let found = SECTIONS[0][1]
+        for (const [id, nav] of SECTIONS) {
+          const el = document.getElementById(id)
+          if (el && el.getBoundingClientRect().top <= pointer.y) found = nav
+        }
+        return setActive(found)
       }
-      setActive(found)
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+      if (atBottom) return setActive('contact')
+      setActive(mostVisible(headerBottom) ?? SECTIONS[0][1])
     }
     const schedule = () => { if (!raf.id) raf.id = requestAnimationFrame(update) }
+    const onScroll = () => { pointer.active = false; schedule() }
     const onPointerMove = (e) => {
       if (e.pointerType !== 'mouse') return
-      cursor.y = e.clientY
+      // Browsers repeat the last mouse position after a scroll: only a real move counts
+      if (e.clientX === pointer.x && e.clientY === pointer.y) return
+      pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true
       schedule()
     }
-    const onLeave = () => { cursor.y = null; schedule() }
+    const onLeave = () => { pointer.active = false; schedule() }
+    // The page can also change height without scrolling (images load, a job opens): look again then too.
+    const resizer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule)
+    resizer?.observe(document.body)
 
     update()
-    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('scrollend', onScroll)
     window.addEventListener('resize', schedule)
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     document.documentElement.addEventListener('mouseleave', onLeave)
     return () => {
       cancelAnimationFrame(raf.id)
-      window.removeEventListener('scroll', schedule)
+      resizer?.disconnect()
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('scrollend', onScroll)
       window.removeEventListener('resize', schedule)
       window.removeEventListener('pointermove', onPointerMove)
       document.documentElement.removeEventListener('mouseleave', onLeave)
@@ -79,6 +115,7 @@ export default function Nav({ name, page, docsHref, hide = [] }) {
 
   // When the menu is wider than the screen (phones), scroll it sideways to keep the highlighted link visible.
   const current = page === 'docs' ? 'docs' : active
+  useEffect(() => { onActiveChange?.(current) }, [current, onActiveChange])   // tell the page which section is shown
   useEffect(() => {
     const nav = navRef.current
     const link = nav?.querySelector('.active')
@@ -104,7 +141,8 @@ export default function Nav({ name, page, docsHref, hide = [] }) {
           title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
         </button>
-        <a href="#contact" className={`btn primary small talk${current === 'contact' ? ' active' : ''}`}>Let&apos;s talk</a>
+        <a href={RESUME_HREF} className="btn primary small resume" download="Resume.pdf" rel="noopener"><Icon name="download" size={16} /> Download Resume</a>
+        <a href="#contact" className={`btn small talk${current === 'contact' ? ' active' : ''}`}>Let&apos;s talk</a>
       </div>
     </header>
   )

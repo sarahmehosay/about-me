@@ -1,9 +1,9 @@
 import Icon from './Icons'
-import Section from './Section'
 
 export default function Process({ steps }) {
   return (
-    <Section id="process" eyebrow="Workflow" title="How I work">
+    <div className="process-block" aria-labelledby="process-title">
+      <h3 id="process-title">How I work</h3>
       <ol className="process">
         {steps.map((s, i) => (
           <li key={s.title}>
@@ -14,6 +14,6 @@ export default function Process({ steps }) {
           </li>
         ))}
       </ol>
-    </Section>
+    </div>
   )
 }

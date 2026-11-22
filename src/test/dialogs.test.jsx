@@ -132,14 +132,14 @@ describe('PublicationsDialog', () => {
 
 // ---------------------------------------------------------------------------------------------
 describe('Hero', () => {
-  const profile = { name: 'Sarah Meh Osay', title: 'Full-Stack Developer', tagline: 'I build GIS tools.' }
+  const profile = { name: 'Sarah Meh Osay', title: 'Full-Stack Developer', summary: 'I build GIS tools.' }
   const highlights = [
     { value: '9+', label: 'years in software' },
     { value: '2', label: 'research publications', publications: true },
   ]
-  const renderHero = (props = {}) => render(<Hero profile={profile} highlights={highlights} hasProjects publications={pubs} {...props} />)
+  const renderHero = (props = {}) => render(<Hero profile={profile} highlights={highlights} publications={pubs} {...props} />)
 
-  it('shows the greeting, the name (first name, then the rest), role and tagline', () => {
+  it('shows the greeting, the name (first name, then the rest), role and summary', () => {
     const { container } = renderHero()
     const h1 = screen.getByRole('heading', { level: 1 })
     expect(h1).toHaveTextContent('Sarah Meh Osay')
@@ -149,16 +149,15 @@ describe('Hero', () => {
     expect(screen.getByText('I build GIS tools.')).toBeInTheDocument()
   })
 
-  it('points the main button to the demos when there are some', () => {
-    renderHero({ hasProjects: true })
-    expect(screen.getByRole('link', { name: /View my work/ })).toHaveAttribute('href', '#projects')
-    expect(screen.queryByRole('link', { name: /See my experience/ })).not.toBeInTheDocument()
-  })
-
-  it('points the main button to the experience when there are no demos', () => {
-    renderHero({ hasProjects: false })
+  it('has a "See my experience" button that goes to the Experience section', () => {
+    renderHero()
     expect(screen.getByRole('link', { name: /See my experience/ })).toHaveAttribute('href', '#experience')
     expect(screen.queryByRole('link', { name: /View my work/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the trait icons in the home section', () => {
+    renderHero({ traits: [{ icon: 'globe', label: 'GIS' }, { icon: 'bug', label: 'Bug hunter' }] })
+    expect(screen.getByRole('list', { name: 'About me' })).toHaveTextContent(/GIS.*Bug hunter/)
   })
 
   it('has a "Get in touch" button that goes to the contact section', () => {

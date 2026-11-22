@@ -4,11 +4,9 @@
 export const profile = {
   name: 'Sarah Meh Osay',
   title: 'Full-Stack Developer | GIS Developer',
+  // One paragraph, shown in the home section.
   summary:
-    'Full-Stack and GIS Developer with 9+ years of experience in software development, specializing in frontend development, full-stack applications, and GIS solutions. Proficient in Vue.js, CesiumJS, Python, and Java/Spring Boot, with experience developing web-based point cloud visualization platforms, ERP modules, and inventory, accounting & warehouse systems. Skilled in LiDAR data processing, system integration, testing, and deployment within Agile environments.',
-  // Short intro shown in the hero; the longer summary appears in About.
-  tagline:
-    'I build web-based GIS and point cloud tools and full-stack business systems, turning complex spatial data into clear, usable interfaces.',
+    'Full-Stack and GIS Developer with 9+ years of experience building web-based GIS and point cloud tools and full-stack business systems. My work spans point cloud visualization platforms, ERP modules, and inventory, accounting and warehouse systems, backed by LiDAR data processing, system integration, testing and deployment in Agile teams.',
   contact: {
     email: 'sarahmeh.osay@gmail.com',
     phone: null,
@@ -17,9 +15,13 @@ export const profile = {
   },
 }
 
+// Direct-download link for the resume (Google Drive file id), so the browser saves the file instead of opening a preview.
+export const RESUME_HREF = 'https://drive.google.com/uc?export=download&id=1VZ7ilGcRFr7dd1jjxcx4MUeuw4dUoyby'
+
 export const highlights = [
-  { value: '9+', label: 'years in software development' },
-  { value: '100+', label: 'GIS features shipped' },
+  { value: '9+', label: 'years in web development' },
+  { value: '4', label: 'systems built & maintained: inventory, accounting, warehouse (WMS) & a point cloud platform' },
+  { value: '250+', label: 'features shipped' },
   { value: '950+', label: 'bugs & issues resolved' },
   { value: '2', label: 'research publications', publications: true }, // shows a "View publications" button
 ]
@@ -64,10 +66,10 @@ export const publications = [
 export const traits = [
   { icon: 'globe', label: 'GIS & 3D visualization' },
   { icon: 'layers', label: 'Full-stack builder' },
-  { icon: 'bug', label: 'Bug hunter (950+ fixed)' },
+  { icon: 'bug', label: 'Bug hunter' },
   { icon: 'flask', label: 'Research-minded' },
   { icon: 'users', label: 'Agile team player' },
-  { icon: 'sparkles', label: 'AI-assisted development' },
+  { icon: 'sparkles', label: 'AI-assisted dev' },
 ]
 
 // Skill tiles shown first; the "All skills" tile reveals every group below.
@@ -83,14 +85,17 @@ export const featuredSkills = [
   ['GIS', 'ArcGIS'],
 ]
 
+// `years` = years of experience in the area (shown in the dashboard chart; areas without it are left out). Estimated from the job dates: please correct.
 export const skills = [
-  { group: 'Frontend & GIS', items: ['Vue.js', 'JavaScript', 'CesiumJS', 'Tailwind CSS', 'ArcGIS'] },
-  { group: 'Backend & Programming', items: ['Python', 'Java', 'Spring Boot', 'Odoo', 'Object-Oriented Programming (OOP)'] },
+  { group: 'Frontend', years: 9, items: ['Vue.js', 'JavaScript', 'Tailwind CSS'] },
+  { group: 'GIS', years: 4, items: ['CesiumJS', 'ArcGIS'] }, // years as a GIS Engineer at Locus Blue (Nov 2022 – present)
+  { group: 'Backend & Programming', years: 6, items: ['Python', 'Java', 'Spring Boot', 'Odoo', 'Object-Oriented Programming (OOP)'] },
   {
     group: 'Databases & Infrastructure',
+    years: 9,
     items: ['MySQL', 'PostgreSQL', 'Apache Airflow', 'Apache Kafka', 'Confluent', 'Docker', 'Git', 'Ubuntu', 'Google Cloud Platform (GCP)'],
   },
-  { group: 'AI-Assisted Development', items: ['Claude Code', 'OpenAI Codex'] },
+  { group: 'AI-Assisted Development', years: 2, items: ['Claude Code', 'OpenAI Codex'] },
   { group: 'Tools & Practices', items: ['Keycloak', 'Metabase', 'Cypress', 'Software Testing', 'CI/CD', 'Agile', 'Scrum'] },
 ]
 
@@ -145,6 +150,7 @@ export const experience = [
     points: [
       'Developed and enhanced **100+ GIS features** for a web-based point cloud processing and visualization platform using Vue 3 and CesiumJS.',
       'Implemented **2 major processing capabilities**—Ground Surface Extraction and AI-based area-type detection—incorporating configurable parameters, previews & notifications.',
+      'Developed and integrated a **Python-based BEV image analysis algorithm** to improve point cloud area-type detection accuracy.',
       'Enhanced **2D and 3D visualization** by implementing orthographic camera mode, reset-view functionality, automatic camera state saving, and custom mouse controls.',
       'Improved point cloud visualization through **25+ rendering and styling enhancements**, including intensity gradients, classification styling, attribute configuration, and interactive metadata display.',
       'Resolved **350+ application bugs** related to rendering, camera controls, and measurement tools, and implemented automated unit tests using Vitest to improve reliability.',
@@ -220,6 +226,7 @@ export const process = [
   { icon: 'pen', title: 'Design', text: 'Review designs in Figma and plan the data flow.' },
   { icon: 'code', title: 'Build', text: 'Code in VS Code with AI-assisted tools, versioned on GitHub.' },
   { icon: 'check', title: 'Test', text: 'Unit tests with Vitest and Cypress; demos and bug reports on Loom.' },
+  { icon: 'file', title: 'Document', text: 'After each feature ships, write the technical documentation in Notion and Google Docs.' },
   { icon: 'rocket', title: 'Ship & improve', text: 'Deploy with Docker, then learn from Mixpanel and guide users with UserGuiding.' },
 ]
 

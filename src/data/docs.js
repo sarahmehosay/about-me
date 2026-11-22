@@ -54,6 +54,25 @@ export const stack = [
     use: 'Checks the code for bugs and React mistakes (rules of hooks, impure render code). Run with npm run lint.',
   },
   {
+    category: 'Testing',
+    name: 'Vitest',
+    version: v('vitest'),
+    url: 'https://vitest.dev',
+    use: 'Runs the unit tests in a simulated browser (jsdom), with React Testing Library to check the page the way a visitor sees it. Run with npm test.',
+  },
+  {
+    category: 'Analytics',
+    name: 'Google Analytics 4',
+    url: 'https://support.google.com/analytics/answer/9304153',
+    use: 'Counts visits to the live site. A small gtag.js snippet in index.html loads asynchronously and sends page views to the site\'s Measurement ID.',
+  },
+  {
+    category: 'Hosting',
+    name: 'GitHub Pages',
+    url: 'https://pages.github.com',
+    use: 'Serves the static site. A GitHub Actions workflow lints, builds and publishes it on every push to main.',
+  },
+  {
     category: 'Font',
     name: 'Inter (Google Fonts)',
     url: 'https://fonts.google.com/specimen/Inter',
@@ -95,11 +114,12 @@ export const aiAssist = {
   note: 'The owner of the site built it herself, including its framework, languages, features and design. The content is her own: her resume text, tools, projects and publications.',
 }
 
-export const notUsed = 'No UI component library, CSS framework, router, state-management library or backend. The page is plain React and CSS, which keeps the bundle small (under 80 kB of gzipped JavaScript).'
+export const notUsed = 'No UI component library, CSS framework, router, state-management library or backend. The page is plain React and CSS, which keeps the bundle small (about 84 kB of gzipped JavaScript).'
 
 export const scripts = [
   ['npm run dev', 'Start the dev server at http://localhost:5173'],
   ['npm run build', 'Build the static site into dist/'],
   ['npm run preview', 'Serve the built dist/ locally'],
   ['npm run lint', 'Lint the code with Oxlint'],
+  ['npm test', 'Run all unit tests once (also: npm run test:watch, npm run test:coverage)'],
 ]

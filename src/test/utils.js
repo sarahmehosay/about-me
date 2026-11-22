@@ -53,10 +53,12 @@ export function deferred() {
 // jsdom does no layout, so every element is 0 px tall. This gives sections fake positions
 // (top of each section, in px from the top of the window) and fakes the page height.
 export function fakeSections(tops, { scrollHeight = 5000, scrollY = 0 } = {}) {
-  const els = Object.entries(tops).map(([id, top]) => {
+  // each value is a top, or [top, height] (default height 400)
+  const els = Object.entries(tops).map(([id, value]) => {
+    const [top, height = 400] = Array.isArray(value) ? value : [value]
     const el = document.createElement('section')
     el.id = id
-    el.getBoundingClientRect = () => ({ top, bottom: top + 400, left: 0, right: 0, width: 0, height: 400, x: 0, y: top })
+    el.getBoundingClientRect = () => ({ top, bottom: top + height, left: 0, right: 0, width: 0, height, x: 0, y: top })
     document.body.appendChild(el)
     return el
   })
