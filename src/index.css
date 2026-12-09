@@ -627,7 +627,7 @@ dialog { overscroll-behavior: contain; }
 
 /* The cat's speech bubble (above the cat), and its nap */
 .cat-bubble {
-  position: absolute; left: 0; bottom: calc(100% + 22px); width: max-content; max-width: min(240px, calc(100vw - 24px));
+  position: absolute; left: 0; bottom: calc(100% + 22px); width: max-content; max-width: min(280px, calc(100vw - 24px));
   padding: 7px 13px; border: 1.5px solid var(--accent); border-radius: 14px; background: var(--surface); color: var(--text);
   box-shadow: var(--shadow); font-size: 0.82rem; font-weight: 600; line-height: 1.35; pointer-events: none;
   transform-origin: 20px 100%; animation: bubble-pop 0.25s ease-out;

@@ -15,8 +15,8 @@ export const profile = {
   },
 }
 
-// Direct-download link for the resume (Google Drive file id), so the browser saves the file instead of opening a preview.
-export const RESUME_HREF = 'https://drive.google.com/uc?export=download&id=1VZ7ilGcRFr7dd1jjxcx4MUeuw4dUoyby'
+// Resume PDF served from /public. BASE_URL keeps the path correct when the site is hosted under a sub-path (e.g. GitHub Pages).
+export const RESUME_HREF = `${import.meta.env.BASE_URL}Sarah-Meh-Osay-Resume.pdf`
 
 export const highlights = [
   { value: '9+', label: 'years in web development' },
@@ -149,14 +149,13 @@ export const experience = [
     location: 'Tokyo, Japan (Remote)',
     points: [
       'Developed and enhanced **100+ GIS features** for a web-based point cloud processing and visualization platform using Vue 3 and CesiumJS.',
-      'Implemented **2 major processing capabilities**—Ground Surface Extraction and AI-based area-type detection—incorporating configurable parameters, previews & notifications.',
-      'Developed and integrated a **Python-based BEV image analysis algorithm** to improve point cloud area-type detection accuracy.',
+      'Implemented **2 point cloud processing capabilities** with configurable parameters, previews, and notifications: Ground Surface Extraction and automatic area-type detection. The area-type detector uses rule-based image processing in Python with OpenCV and NumPy.',
       'Enhanced **2D and 3D visualization** by implementing orthographic camera mode, reset-view functionality, automatic camera state saving, and custom mouse controls.',
       'Improved point cloud visualization through **25+ rendering and styling enhancements**, including intensity gradients, classification styling, attribute configuration, and interactive metadata display.',
       'Resolved **350+ application bugs** related to rendering, camera controls, and measurement tools, and implemented automated unit tests using Vitest to improve reliability.',
       'Developed **3 administrative and UI capabilities**: usage-log visualization, administrative pagination, and bilingual English/Japanese interfaces.',
-      'Leveraged AI-assisted development tools to streamline programming, technical documentation, and research while collaborating in Agile development workflows.',
-      'Annotated **100+ LiDAR training datasets** for an AI-based point cloud autoclassification algorithm, contributing to a project reporting **90% classification accuracy**.',
+      'Leveraged AI-assisted tools for research, technical documentation, and testing while collaborating in Agile development workflows.',
+      'Annotated **100+ LiDAR training datasets** to support AI-based automatic point cloud classification.',
       'Co-authored **1 peer-reviewed research paper** on ground surface classification methods, contributing to LiDAR and point cloud processing research.',
     ],
     tags: ['Vue 3', 'CesiumJS', 'Vitest', 'LiDAR', 'Point Cloud'],

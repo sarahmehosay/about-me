@@ -141,7 +141,7 @@ export default function Nav({ name, page, docsHref, hide = [], onActiveChange })
           title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
         </button>
-        <a href={RESUME_HREF} className="btn primary small resume" download="Resume.pdf" rel="noopener"><Icon name="download" size={16} /> Download Resume</a>
+        <a href={RESUME_HREF} className="btn primary small resume" download="Sarah-Meh-Osay-Resume.pdf"><Icon name="download" size={16} /> Download Resume</a>
         <a href="#contact" className={`btn small talk${current === 'contact' ? ' active' : ''}`}>Let&apos;s talk</a>
       </div>
     </header>

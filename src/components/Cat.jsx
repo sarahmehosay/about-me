@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 export const CAT_WIDTH = 64
 export const CAT_HEIGHT = 42
 const EDGE = 6               // px kept free at both ends of the rail
-export const BUBBLE_ROOM = 64   // px kept free above the cat, under the menu bar, for its speech bubble
+export const BUBBLE_ROOM = 96   // px kept free above the cat, under the menu bar, for its speech bubble
 const GAP = 8                // px kept between the cat and the text beside it
 const MIN_WIDTH = 34         // the cat never gets smaller than this, even where the margin is very narrow
 const FAST_SCROLL = 1.2      // px per ms: scrolling faster than this makes the cat run
